@@ -32,9 +32,6 @@ alias hds="hunk diff --staged"
 alias hs="hunk status"
 alias hgh="hunk gh"
 
-# tmux
-alias attach="tmux attach -t"
-
 # (neo)vim
 alias v="nvim"
 alias v.='nvim $(fzf)'
@@ -47,6 +44,7 @@ alias gc="git checkout"
 alias gl="hunk log"
 alias gl1="git log --oneline"
 alias gp="git pull"
+alias gpr="git pull --rebase"
 alias gs="git status"
 alias gd="git diff"
 alias grb2="git rebase -i HEAD~2"
@@ -73,26 +71,10 @@ alias yd="yarn dev"
 alias assume=". assume"
 
 if [[ "$OSTYPE" == "darwin"* ]]; then
-  source $HOME/.config/zsh/.task-aliases
-
-  # timewarrior
-  alias twt="timew summary"
-  alias twy="timew summary yesterday"
-
-  # termdown
-  alias td="termdown"
-  alias td1="termdown 1min"
-  alias td5="termdown 5min"
-  alias td15="termdown 15min"
-  alias td30="termdown 30min"
-  alias td60="termdown 60min"
-
   # brew services
   alias rmpd="brew services restart mpd"
   alias startmpd="brew services start mpd"
   alias stopmpd="brew services stop mpd"
-  alias ryabai="brew services restart yabai"
-  alias ry="brew services restart yabai"
 
   alias rcoreaudio="sudo killall coreaudiod"
 

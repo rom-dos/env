@@ -32,14 +32,19 @@ home/.claude/telemetry
 home/.claude/.current-session
 home/.claude/.last-cleanup
 home/.claude/.last-update-result.json
+home/.claude/.oauth_refresh.lock*
 home/.claude/daemon-auth-cooldown
 home/.claude/daemon-auth-status.json
 home/.claude/history.jsonl
 home/.claude/mcp-needs-auth-cache.json
+home/.claude/plans
 home/.claude/policy-limits.json*
 home/.claude/remote-settings.json*
+home/.claude/rm-guard
 home/.claude/stats-cache.json
 
+home/.agents/skill-workspaces
+home/.agents/skills/.trash
 home/.agents/skills/synced
 
 home/.local/bin/claude
@@ -54,3 +59,6 @@ home/.local/bin/terminal-browser
 
 .wt-parent
 .wt-tmux-window
+
+__pycache__/
+*.pyc

@@ -6,7 +6,8 @@ export EDITOR='nvim'
 
 bindkey -v
 
-source $HOME/.zprofile
+# Login shells have already read .zprofile; only source it for non-login ones.
+[[ -o login ]] || source $HOME/.zprofile
 source $XDG_CONFIG_HOME/zsh/.zshrc-aliases
 source $XDG_CONFIG_HOME/zsh/.zshrc-functions
 
@@ -45,6 +46,15 @@ fi
 
 export BUN_INSTALL="$HOME/.bun"
 
+# Cache dir for the completion dump and history; compinit can't write its
+# dump without it, which makes it rebuild from scratch on every startup.
+[[ -d "$HOME/.cache/zsh" ]] || mkdir -p "$HOME/.cache/zsh"
+
+# Initialize completions once, before bun's script (which runs its own
+# compinit when compinit isn't loaded yet).
+autoload -Uz compinit
+compinit -d "$HOME/.cache/zsh/.zcompdump"
+
 # bun completions
 [ -s "$HOME/.bun/_bun" ] && source "$HOME/.bun/_bun"
 
@@ -63,9 +73,6 @@ HISTSIZE=10000
 SAVEHIST=3
 HISTFILE=$HOME/.cache/zsh/history
 
-# Manually initialize compinit (without using oh-my-zsh)
-compinit -d "$HOME/.cache/zsh/.zcompdump"
-
 # Load zsh help files
 unalias run-help 2>/dev/null
 autoload run-help
@@ -73,13 +80,11 @@ HELPDIR=/usr/local/share/zsh/help
 alias help=run-help
 
 eval "$(starship init zsh)"
-eval "$(luarocks path --bin)"
 
 # Notify when a long-running command finishes
 if [[ -n "$REX_SESSION" ]]; then
   autoload -Uz add-zsh-hook
   NOTIFY_THRESHOLD=5
-  NOTIFY_DISMISS_AFTER=10
   NOTIFY_IGNORE=(nvim vim vi less man top htop btop ssh claude codex opencode rex lazygit tig fzf f)
 
   _notify_preexec() {
@@ -96,13 +101,11 @@ if [[ -n "$REX_SESSION" ]]; then
     (( ${NOTIFY_IGNORE[(Ie)${${(z)_notify_cmd_name}[1]}]} )) && return
     local title
     (( exit == 0 )) && title="✅ Done" || title="❌ Failed ($exit)"
-    local group="rex-${REX_BLOCK:-$$}"
-    {
-      terminal-notifier -title "$title" -message "$_notify_cmd_name (${elapsed}s)" \
-        -group "$group" -sound $( (( exit == 0 )) && echo Glass || echo Basso )
-      sleep $NOTIFY_DISMISS_AFTER
-      terminal-notifier -remove "$group"
-    } >/dev/null 2>&1 &!
+    # Not OSC 777: Rex hides those while the emitting pane is focused.
+    # Set terminal-notifier to "Banners" in System Settings so these fade on their own.
+    terminal-notifier -title "$title" -message "$_notify_cmd_name (${elapsed}s)" \
+      -group "rex-${REX_BLOCK:-$$}" \
+      -sound $( (( exit == 0 )) && echo Glass || echo Basso ) >/dev/null 2>&1 &!
   }
 
   add-zsh-hook preexec _notify_preexec

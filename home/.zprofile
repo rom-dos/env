@@ -1,6 +1,4 @@
 if [[ $OSTYPE == darwin* ]]; then
-    osascript -e 'tell app "Finder" to quit'
-
     eval "$(/opt/homebrew/bin/brew shellenv)"
 
     # Added by OrbStack: command-line tools and integration

@@ -1,0 +1,36 @@
+[user]
+    name = Nicholas Morera
+    email = nicholas@morera.sh
+    username = rom-dos
+[core]
+    editor = nvim
+	  excludesfile = ~/.gitignore_global
+    pager = delta
+    # Watch for file changes (one small daemon per repo/worktree) and cache
+    # untracked-dir scans so `git status` stays fast in big repos.
+    # Stop a repo's daemon with `git fsmonitor--daemon stop`.
+    fsmonitor = true
+    untrackedCache = true
+[include]
+    path = ~/.config/delta/themes.gitconfig
+[interactive]
+    diffFilter = delta --color-only
+[delta]
+    dark = true
+    features = tangara-chilensis
+    line-numbers = true
+    navigate = true
+[init]
+	  defaultBranch = master
+[push]
+    autoSetupRemote = true
+[pull]
+	rebase = true
+[merge]
+  conflictstyle = zdiff3
+[credential "https://github.com"]
+	helper =
+	helper = !gh auth git-credential
+[credential "https://gist.github.com"]
+	helper =
+	helper = !gh auth git-credential

@@ -50,9 +50,36 @@ link_config .config/zsh
 link_config .config/herdr
 link_config .config/worktrunk
 link_config .config/yazi
+link_config .config/gh-dash
 link_config .local/bin
 link_config .zprofile
+link_config .hushlogin
+link_config .gitconfig
 link_config .aerospace.toml
 link_config .claude
 link_config .agents
 link_config .agents/skills .claude/skills
+
+# LaunchAgents are copied rather than symlinked: launchd doesn't reliably
+# load symlinked plists at login.
+install_launch_agent() {
+  local name="$1"
+  local source_path="$script_dir/home/Library/LaunchAgents/$name.plist"
+  local target_path="$HOME/Library/LaunchAgents/$name.plist"
+  local domain="gui/$(id -u)"
+
+  [[ "$OSTYPE" == darwin* ]] || return 0
+
+  if [[ -f "$target_path" ]] && cmp -s "$source_path" "$target_path"; then
+    echo "$name launch agent already installed"
+    return
+  fi
+
+  mkdir -p "$(dirname -- "$target_path")"
+  launchctl bootout "$domain/$name" 2>/dev/null || true
+  cp "$source_path" "$target_path"
+  launchctl bootstrap "$domain" "$target_path"
+  echo "$name launch agent installed"
+}
+
+install_launch_agent local.quit-finder

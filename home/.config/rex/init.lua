@@ -1,77 +1,102 @@
--- Herdr-style keys: press Ctrl+B, release it, then press the action key.
+-- Herdr-style keys: press f12, release it, then press the action key.
 -- Keys use unshifted names (US layout), with explicit shift modifiers.
 -- Escape cancels a pending prefix. Reload with: rex config reload
 -- Rex-only actions and the client's existing shortcuts are left unchanged.
 
-require("plannotator.annotate").setup({})
+require("plannotator.annotate").setup({ placement = "popup" })
 
 -- Rex tabs correspond to Herdr tabs.
-rex.bind("ctrl+b>c", "client.tab.new")
-rex.bind("ctrl+b>n", "client.tab.next")
-rex.bind("ctrl+b>p", "client.tab.previous")
-rex.bind("ctrl+b>shift+t", "client.tab.rename")
-rex.bind("ctrl+b>shift+x", "client.tab.close")
+rex.bind("f12>c", "client.tab.new")
+rex.bind("f12>n", "client.tab.next")
+rex.bind("f12>p", "client.tab.previous")
+rex.bind("f12>shift+t", "client.tab.rename")
+rex.bind("f12>shift+x", "client.tab.close")
 for index = 1, 9 do
-	rex.bind("ctrl+b>" .. index, "client.tab.goto", { index = index })
+	rex.bind("f12>" .. index, "client.tab.goto", { index = index })
 end
 
 -- Panes: split, select, zoom, close, and break out into a new tab.
-rex.bind("ctrl+b>v", "pane.split", { direction = "right" })
-rex.bind("ctrl+b>-", "pane.split", { direction = "down" })
-rex.bind("ctrl+b>tab", "pane.focus_next")
-rex.bind("ctrl+b>shift+tab", "pane.focus_previous")
-rex.bind("ctrl+b>shift+p", "pane.rename")
-rex.bind("ctrl+b>z", "pane.zoom")
-rex.bind("ctrl+b>x", "pane.close")
-rex.bind("ctrl+b>shift+1", "pane.move_to_new_tab") -- !
+rex.bind("f12>v", "pane.split", { direction = "right" })
+rex.bind("f12>-", "pane.split", { direction = "down" })
+rex.bind("f12>tab", "pane.focus_next")
+rex.bind("f12>shift+tab", "pane.focus_previous")
+rex.bind("f12>shift+p", "pane.rename")
+rex.bind("f12>z", "pane.zoom")
+rex.bind("f12>x", "pane.close")
+rex.bind("f12>shift+1", "pane.move_to_new_tab") -- !
 
 for key, direction in pairs({ h = "left", j = "down", k = "up", l = "right" }) do
-	rex.bind("ctrl+b>" .. key, "pane.focus", { direction = direction })
+	rex.bind("f12>" .. key, "pane.focus", { direction = direction })
 end
 
 -- Keep tmux's resize shortcuts as a fallback for Herdr's resize mode.
 for _, direction in ipairs({ "left", "right", "up", "down" }) do
 	-- Ctrl+arrow resizes one step, Alt+arrow resizes five.
 	-- Each resize requires the prefix (no tmux-style repeat timer).
-	rex.bind("ctrl+b>ctrl+" .. direction, "pane.resize", {
+	rex.bind("f12>ctrl+" .. direction, "pane.resize", {
 		direction = direction,
 		amount = 1,
 	})
-	rex.bind("ctrl+b>alt+" .. direction, "pane.resize", {
+	rex.bind("f12>alt+" .. direction, "pane.resize", {
 		direction = direction,
 		amount = 5,
 	})
 end
 
 -- Rex sessions correspond to Herdr workspaces.
-rex.bind("ctrl+b>w", "session.switch")
-rex.bind("ctrl+b>shift+n", "session.new")
-rex.bind("ctrl+b>shift+w", "session.rename")
-rex.bind("ctrl+b>shift+d", "session.close")
+-- Switchers are the "_tracked" wrappers from last_session.lua so that
+-- f12 L (tmux's last-session key) knows where to go back to.
+require("last_session").setup()
+rex.bind("f12>s", "session_switch_tracked")
+rex.bind("f12>shift+n", "session.new")
+rex.bind("cmd+shift+k", "session.rename")
+rex.bind("f12>shift+d", "session.close")
 -- Herdr has no default workspace-cycle keys; retain the tmux shortcuts.
-rex.bind("ctrl+b>shift+9", "session.previous") -- (
-rex.bind("ctrl+b>shift+0", "session.next") -- )
+rex.bind("f12>shift+9", "session_previous_tracked") -- (
+rex.bind("f12>shift+0", "session_next_tracked") -- )
+rex.bind("f12>a", "session_last") -- L
 
 -- Worktrees via worktrunk.
 -- Each picker opens in a floating pane; each worktree opens as its own session.
 require("worktrunk").setup({
 	merge_flags = { "--no-squash" },
 })
-rex.bind("ctrl+b>shift+g", "worktree_switch_current")
-rex.bind("ctrl+b>d", "worktree_remove")
-rex.bind("ctrl+b>shift+m", "worktree_merge")
+rex.bind("f12>w", "worktree_switch_current")
+rex.bind("f12>d", "worktree_remove")
+rex.bind("f12>shift+m", "worktree_merge")
+
+-- Repo sessions: pick a work repo in a floating fzf picker and open it as
+-- its own session (named after the dir), on the repo's branch, freshly pulled.
+-- Repos are listed in ~/.work-repos (not committed), one "<path> [branch]" per
+-- line; blank lines and # comments are ignored.
+local work_repos = {}
+local work_repos_file = io.open(os.getenv("HOME") .. "/.work-repos", "r")
+if work_repos_file then
+	for line in work_repos_file:lines() do
+		local path, branch = line:match("^%s*([^%s#]%S*)%s*(%S*)")
+		if path then
+			work_repos[#work_repos + 1] = {
+				path = path:gsub("^~", os.getenv("HOME")),
+				branch = branch ~= "" and branch or nil,
+			}
+		end
+	end
+	work_repos_file:close()
+end
+require("repo_session").setup({ paths = work_repos })
+rex.bind("f12>f", "repo_session")
 
 -- Shared UI actions.
-rex.bind("ctrl+b>s", "client.settings")
-rex.bind("ctrl+b>b", "client.sidebar.toggle")
-rex.bind("ctrl+b>shift+r", "client.config.reload")
+rex.bind("cmd+,", "client.settings")
+rex.bind("f12>b", "client.sidebar.toggle")
+rex.bind("f12>shift+r", "client.config.reload")
 
 -- Scrollback/copy mode and paste from the clipboard (tmux fallbacks).
-rex.bind("ctrl+b>[", "pane.copy_mode.enter")
-rex.bind("ctrl+b>]", "pane.paste")
+rex.bind("f12>[", "pane.copy_mode.enter")
+rex.bind("f12>]", "pane.paste")
 
--- Send a literal Ctrl+B to the terminal (including nested tmux).
-rex.bind("ctrl+b>ctrl+b", "pane.send_key", { key = "ctrl+b" })
+-- Send a literal f12 to the terminal (including nested tmux).
+rex.bind("f12>f12", "pane.send_key", { key = "f12" })
 
 rex.bind("cmd+r", "client.mode.enter", { name = "resize" })
 

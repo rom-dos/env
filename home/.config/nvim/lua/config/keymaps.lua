@@ -34,6 +34,8 @@ vim.api.nvim_create_user_command("SmartWrite", smart_save, {})
 vim.keymap.set("n", "z", "<cmd>SmartWrite<CR>", { noremap = true, silent = true })
 
 vim.keymap.set("n", "<leader>z", ":wq<CR>")
+vim.keymap.set("n", "<C-b>s", "<cmd>wq<CR>", { desc = "Save and quit" })
+vim.keymap.set("n", "<leader>Q", ":q<CR>")
 
 -- Better half-page up/down
 vim.keymap.set("n", "<C-d>", "<C-d>zz")
@@ -65,6 +67,7 @@ vim.api.nvim_set_keymap(
 )
 
 -- map("n", "<Leader>n", ":NnnPicker<CR>")
+map("n", "<Leader>nq", "<cmd>NnnPicker<CR>", { desc = "nnn picker" })
 map("n", "<Leader>nt", ":Neotree<CR>")
 map("n", "<Leader>ns", ":Neotree document_symbols<CR>")
 

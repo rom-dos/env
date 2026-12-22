@@ -8,11 +8,13 @@ return {
   {
     "EdenEast/nightfox.nvim",
   },
-  { "reklai/colorrex.nvim" },
+  -- {
+  --   "reklai/colorrex.nvim",
+  -- },
   {
     "LazyVim/LazyVim",
     opts = {
-      colorscheme = "colorrex",
+      colorscheme = "carbonfox",
     },
   },
 }

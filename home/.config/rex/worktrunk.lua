@@ -150,7 +150,7 @@ local function fail(msg)
 	wait_key("")
 end
 
--- Worktrunk helpers
+-- Worktrunk helpers (ported from helpers.sh / lifecycle.sh)
 
 -- A token worktrunk resolves itself: ^ (default), - (previous), or `:` syntax
 -- (pr:N, mr:N, a PR/MR URL). Never passed with --create.
@@ -396,6 +396,42 @@ local function find_session(path)
 	end
 end
 
+-- The tab open on the worktree at PATH inside a multi-tab session (e.g. one
+-- tab per PR of a stack review), as session id, window id; or nil. Only used
+-- when no whole session belongs to the worktree.
+local function find_window(path)
+	for _, s in ipairs(sessions()) do
+		local r = rex.session.list_blocks({ session_id = s.session_id })
+		local wins, order = {}, {}
+		for _, b in ipairs((r and r.blocks) or {}) do
+			if b.placement == "placed" and b.window_id then
+				local w = wins[b.window_id]
+				if not w then
+					w = { count = 0, all_in = true }
+					wins[b.window_id] = w
+					order[#order + 1] = b.window_id
+				end
+				if b.creator_name == TERMINAL and w.all_in then
+					local cwd = block_cwd(s.session_id, b.block_id)
+					if cwd then
+						w.count = w.count + 1
+						if not inside(realpath(cwd), path) then
+							w.all_in = false
+						end
+					end
+				end
+			end
+		end
+		if #order > 1 then
+			for _, wid in ipairs(order) do
+				if wins[wid].count > 0 and wins[wid].all_in then
+					return s.session_id, wid
+				end
+			end
+		end
+	end
+end
+
 local function select_session(sid, label)
 	local ok, err = pcall(rex.client.queue, "session.select", { session_id = sid })
 	if not ok then
@@ -493,6 +529,15 @@ local function close_session(sid, path, mainpath)
 		end
 	end
 	rex.call("session.destroy", { session_id = sid })
+end
+
+-- Close the worktree's session, or just its tab when it lives in a session
+-- of several tabs (WIN = { session_id, window_id } from find_window).
+local function close_worktree(sid, win, path, mainpath)
+	if sid or not win then
+		return close_session(sid, path, mainpath)
+	end
+	pcall(rex.call, "session.close_window", { session_id = win[1], window_id = win[2] })
 end
 
 ---------------------------------------------------------------------------
@@ -670,6 +715,10 @@ local function op_remove(a)
 	local mainpath = main_worktree_path(items)
 	local path = realpath(wtpath)
 	local sid = find_session(path)
+	local win = not sid and { find_window(path) } or nil
+	if win and not win[1] then
+		win = nil
+	end
 
 	-- wt remove asks for approval itself and refuses unmerged/dirty worktrees, so
 	-- run it interactively. -C from the main worktree; --foreground so the session
@@ -680,7 +729,7 @@ local function op_remove(a)
 	end
 
 	hold(a, "remove", "removed " .. name .. ".")
-	close_session(sid, path, mainpath)
+	close_worktree(sid, win, path, mainpath)
 end
 
 local function op_merge(a)
@@ -730,6 +779,10 @@ local function op_merge(a)
 
 	local path = realpath(wtpath)
 	local sid = find_session(path)
+	local win = not sid and { find_window(path) } or nil
+	if win and not win[1] then
+		win = nil
+	end
 	local mainpath = main_worktree_path(items)
 
 	-- --no-remove: wt merge's own removal runs in the background and would race
@@ -750,7 +803,7 @@ local function op_merge(a)
 	end
 
 	hold(a, "merge", "merged " .. name .. " into " .. target .. " and removed the worktree.")
-	close_session(sid, path, mainpath)
+	close_worktree(sid, win, path, mainpath)
 end
 
 function M.script(a)
@@ -868,6 +921,10 @@ function M.setup(opts)
 		})
 	end
 end
+
+-- Shared with pr_review.lua, which builds the same layout in a new tab.
+-- M.layout(dir, opts) returns the layout and the index of the block to focus.
+M.layout = session_layout
 
 -- Run by `rex do` (rex.args is only set in scripts): do the work.
 if rex.args ~= nil and rex.args.op ~= nil then
