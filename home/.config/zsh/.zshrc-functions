@@ -144,6 +144,14 @@ wt-prune() {
   echo "pruned stale worktree metadata"
 }
 
+# Select in the script, but run f here so its cd affects the current shell.
+function rpath() {
+	local target
+	target="$(command rpath --select)" || return $?
+	[[ -n "$target" ]] || return 0
+	f "$target" "$@"
+}
+
 function f() {
 	local tmp cwd; tmp="$(mktemp -t "yazi-cwd.XXXXXX")"
 	command yazi "$@" --cwd-file="$tmp"

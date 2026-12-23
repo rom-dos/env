@@ -1,0 +1,59 @@
+#!/usr/bin/env bash
+
+# Edit this list to change the roots offered by fzf.
+roots=(
+  "$HOME/workspace"
+)
+
+main() {
+  local root child target tmp cwd status dependency
+  local -a children=()
+
+  for dependency in fzf; do
+    if ! command -v "$dependency" >/dev/null 2>&1; then
+      printf 'Missing required command: %s\n' "$dependency" >&2
+      return 1
+    fi
+  done
+
+  root=$(printf '%s\n' "${roots[@]}" | fzf --prompt='Choose root: ') || return 0
+  if [[ ! -d "$root" ]]; then
+    printf 'Not a directory: %s\n' "$root" >&2
+    return 1
+  fi
+
+  # Include hidden directories, but only immediate children.
+  shopt -s nullglob dotglob
+  for child in "$root"/*; do
+    [[ -d "$child" ]] && children+=("$child")
+  done
+  if ((${#children[@]} == 0)); then
+    printf 'No child directories in: %s\n' "$root" >&2
+    return 1
+  fi
+  target=${children[RANDOM % ${#children[@]}]}
+
+  # The zsh wrapper uses selection-only mode, then calls f in the parent shell.
+  if [[ "${1:-}" == --select ]]; then
+    printf '%s\n' "$target"
+    return 0
+  fi
+
+  if ! command -v yazi >/dev/null 2>&1; then
+    printf 'Missing required command: yazi\n' >&2
+    return 1
+  fi
+
+  # Standalone execution cannot change the parent shell's working directory.
+  tmp=$(mktemp -t 'yazi-cwd.XXXXXX') || return 1
+  command yazi "$target" --cwd-file="$tmp"
+  status=$?
+  IFS= read -r -d '' cwd <"$tmp" || :
+  command rm -f -- "$tmp"
+  if [[ -n "$cwd" && "$cwd" != "$PWD" && -d "$cwd" ]]; then
+    builtin cd -- "$cwd" || return 1
+  fi
+  return "$status"
+}
+
+main "$@"
