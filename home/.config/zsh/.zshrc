@@ -28,7 +28,7 @@ if [[ "$OSTYPE" == "darwin"* ]]; then
   export NVIM_OBSD_VAULT_NAME_WORK="$_NVIM_OBSD_VAULT_NAME_WORK"
   export NVIM_OBSD_VAULT_PATH_WORK="$_NVIM_OBSD_VAULT_PATH_WORK"
 
-  export PATH="/opt/homebrew/bin:/opt/homebrew/lib/luarocks/rocks-5.4:$NAVI/navi-scripts:$NAVI/navi-scripts/logging:$HOME/Library/Python/3.9/bin:$PATH"
+  export PATH="/Applications/Obsidian.app/Contents/MacOS:/opt/homebrew/bin:/opt/homebrew/lib/luarocks/rocks-5.4:$NAVI/navi-scripts:$NAVI/navi-scripts/logging:$HOME/Library/Python/3.9/bin:$PATH"
 
   if [[ "$SYSTEM" == "navi"* ]]; then
     export OPENAI_API_KEY=$_OPENAI_API_KEY
