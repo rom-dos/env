@@ -35,7 +35,7 @@ class WorktreeHelpersTest(unittest.TestCase):
                 [
                     "zsh",
                     "-c",
-                    'source "$1"; cd "$2"; unset TMUX; export WT_ROOT="$3"; '
+                    'source "$1"; cd "$2"; export WT_ROOT="$3"; '
                     "wt-new test-1 >/dev/null; pwd; "
                     "touch reconciled; git add reconciled; git commit -m worktree >/dev/null; "
                     "wt-done >/dev/null; pwd",
@@ -70,7 +70,7 @@ class WorktreeHelpersTest(unittest.TestCase):
                 "[[ \"$1 $2\" == 'branch --show-current' ]] && print develop && return; "
                 "[[ \"$1 $2\" == 'show-ref --verify' ]] && return 1; "
                 "[[ \"$1 $2\" == 'worktree add' ]] && print -r -- \"$@\"; }; "
-                "mkdir() { :; }; unset TMUX; wt-new test-2",
+                "mkdir() { :; }; wt-new test-2",
                 "test",
                 str(FUNCTIONS),
             ],

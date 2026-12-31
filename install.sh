@@ -3,6 +3,40 @@ set -euo pipefail
 
 script_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
 
+usage() {
+  cat <<'EOF'
+Usage: install.sh [--links-only]
+
+Links the configs in home/ into $HOME, then installs any packages from
+packages.sh that aren't already available and makes zsh the login shell.
+
+  --links-only   only create the links; skip packages and the login shell
+EOF
+}
+
+install_packages=true
+for arg in "$@"; do
+  case "$arg" in
+    --links-only) install_packages=false ;;
+    -h|--help) usage; exit 0 ;;
+    *) echo "error: unknown option: $arg" >&2; usage >&2; exit 2 ;;
+  esac
+done
+
+is_macos() {
+  [[ "$OSTYPE" == darwin* ]]
+}
+
+is_linux() {
+  [[ "$OSTYPE" == linux* ]]
+}
+
+warnings=()
+warn() {
+  echo "warning: $*" >&2
+  warnings+=("$*")
+}
+
 link_config() {
   local relative_path="$1"
   local target_path="${2:-$relative_path}"
@@ -42,11 +76,8 @@ link_config() {
   fi
 }
 
-is_macos() {
-  [[ "$OSTYPE" == darwin* ]]
-}
-
 link_config .config/nvim
+link_config .config/opencode
 link_config .config/starship.toml
 link_config .config/zsh
 link_config .config/worktrunk
@@ -57,6 +88,7 @@ link_config .zshenv
 link_config .zprofile
 link_config .hushlogin
 link_config .gitconfig
+link_config .gitignore_global
 link_config .claude
 link_config .agents
 link_config .agents/skills .claude/skills
@@ -91,3 +123,243 @@ install_launch_agent() {
 }
 
 install_launch_agent local.quit-finder
+
+with_sudo() {
+  if [[ $EUID -eq 0 ]]; then
+    "$@"
+  else
+    sudo "$@"
+  fi
+}
+
+# "<package>:<check>" -> "<package>"
+entry_package() {
+  echo "${1%%:*}"
+}
+
+# "<package>:<check>" -> "<check>"; defaults to the package's last path segment.
+entry_check() {
+  if [[ "$1" == *:* ]]; then
+    echo "${1#*:}"
+  else
+    echo "${1##*/}"
+  fi
+}
+
+# A check is either a command on PATH or a path ("/..." or "~/...") that exists.
+is_present() {
+  local check="$1"
+  if [[ -z "$check" ]]; then
+    return 1
+  elif [[ "$check" == /* || "$check" == "~"* ]]; then
+    [[ -e "${check/#\~/$HOME}" ]]
+  else
+    command -v "$check" >/dev/null 2>&1
+  fi
+}
+
+# Prints the package of each entry whose check isn't present.
+missing_packages() {
+  local entry
+  for entry in "$@"; do
+    is_present "$(entry_check "$entry")" || entry_package "$entry"
+  done
+}
+
+load_brew_env() {
+  local brew
+  for brew in /opt/homebrew/bin/brew /usr/local/bin/brew \
+    /home/linuxbrew/.linuxbrew/bin/brew "$HOME/.linuxbrew/bin/brew"; do
+    if [[ -x "$brew" ]]; then
+      eval "$("$brew" shellenv)"
+      return 0
+    fi
+  done
+  return 1
+}
+
+install_apt_prerequisites() {
+  is_linux || return 0
+  if ! command -v apt-get >/dev/null 2>&1; then
+    warn "apt-get not found; install these yourself if missing: ${apt_packages[*]%%:*}"
+    return 0
+  fi
+
+  local missing
+  missing=($(missing_packages "${apt_packages[@]}"))
+  ((${#missing[@]})) || return 0
+
+  echo "Installing with apt: ${missing[*]}"
+  with_sudo apt-get update \
+    && with_sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y "${missing[@]}" \
+    || warn "apt-get install failed for: ${missing[*]}"
+}
+
+ensure_brew() {
+  load_brew_env && return 0
+
+  echo "Installing Homebrew"
+  NONINTERACTIVE=1 /bin/bash -c \
+    "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)" \
+    || { warn "Homebrew install failed"; return 1; }
+  load_brew_env || { warn "Homebrew installed but brew wasn't found"; return 1; }
+}
+
+# Usage: brew_install_missing formula|cask <entries...>
+brew_install_missing() {
+  local kind="$1"
+  shift
+  local missing=() entry package
+  for entry in "$@"; do
+    package="$(entry_package "$entry")"
+    is_present "$(entry_check "$entry")" && continue
+    brew list "--$kind" "${package##*/}" >/dev/null 2>&1 && continue
+    missing+=("$package")
+  done
+  ((${#missing[@]})) || return 0
+
+  if [[ -z "${brew_updated:-}" ]]; then
+    brew update || warn "brew update failed"
+    brew_updated=1
+  fi
+
+  for package in "${missing[@]}"; do
+    # Homebrew 6+ only installs from third-party taps that have been trusted.
+    if [[ "$package" == */*/* ]] && brew trust --help >/dev/null 2>&1; then
+      brew trust "--$kind" "$package" || warn "couldn't trust $package"
+    fi
+    echo "Installing $package"
+    brew install "--$kind" "$package" || warn "brew install failed: $package"
+  done
+}
+
+# Homebrew's zathura only finds plugins linked into its own lib/zathura.
+link_zathura_plugins() {
+  local zathura_prefix plugin_prefix plugin_dir name
+  zathura_prefix="$(brew --prefix zathura 2>/dev/null)" || return 0
+  [[ -d "$zathura_prefix" ]] || return 0
+  plugin_dir="$zathura_prefix/lib/zathura"
+  mkdir -p "$plugin_dir"
+  for name in cb djvu pdf-mupdf pdf-poppler ps; do
+    plugin_prefix="$(brew --prefix "zathura-$name" 2>/dev/null)" || continue
+    if [[ -f "$plugin_prefix/lib$name.dylib" ]]; then
+      ln -sf "$plugin_prefix/lib$name.dylib" "$plugin_dir/"
+    fi
+  done
+}
+
+install_vendor_tools() {
+  local entry check command
+  for entry in "${vendor_installs[@]}"; do
+    check="${entry%%|*}"
+    command="${entry#*|}"
+    is_present "$check" && continue
+    echo "Installing $check"
+    bash -c "$command" || warn "install failed: $check ($command)"
+  done
+}
+
+install_gh_extensions() {
+  local extension
+  if ! command -v gh >/dev/null 2>&1; then
+    warn "gh not found; skipped gh extensions: ${gh_extensions[*]}"
+    return 0
+  fi
+  for extension in "${gh_extensions[@]}"; do
+    gh extension list 2>/dev/null | grep -q "${extension##*/}" && continue
+    echo "Installing gh extension $extension"
+    gh extension install "$extension" \
+      || warn "gh extension install failed: $extension (run 'gh auth login' first?)"
+  done
+}
+
+current_login_shell() {
+  if is_macos; then
+    dscl . -read "/Users/$(id -un)" UserShell 2>/dev/null | awk '{print $2}'
+  elif command -v getent >/dev/null 2>&1; then
+    getent passwd "$(id -un)" | cut -d: -f7
+  else
+    echo "${SHELL:-}"
+  fi
+}
+
+set_login_shell() {
+  local zsh_path
+  if is_macos; then
+    zsh_path=/bin/zsh
+  else
+    zsh_path="$(command -v zsh || true)"
+  fi
+  if [[ -z "$zsh_path" ]]; then
+    warn "zsh not found; login shell not changed"
+    return 0
+  fi
+  [[ "$(current_login_shell)" == */zsh ]] && return 0
+
+  if ! grep -qx "$zsh_path" /etc/shells 2>/dev/null; then
+    echo "$zsh_path" | with_sudo tee -a /etc/shells >/dev/null \
+      || { warn "couldn't add $zsh_path to /etc/shells"; return 0; }
+  fi
+
+  echo "Setting login shell to $zsh_path"
+  # Passwordless sudo first (containers usually have no user password), then
+  # plain chsh, which prompts for the user's password.
+  sudo -n chsh -s "$zsh_path" "$(id -un)" 2>/dev/null \
+    || { [[ -t 0 ]] && chsh -s "$zsh_path"; } \
+    || warn "couldn't change login shell; run: chsh -s $zsh_path"
+}
+
+report_missing() {
+  local checks=() entry
+  for entry in "${brew_formulae[@]}" "${apt_packages[@]}"; do
+    checks+=("$(entry_check "$entry")")
+  done
+  if is_macos; then
+    for entry in "${brew_formulae_macos[@]}" "${brew_casks_macos[@]}"; do
+      checks+=("$(entry_check "$entry")")
+    done
+  else
+    for entry in "${brew_formulae_linux[@]}"; do
+      checks+=("$(entry_check "$entry")")
+    done
+  fi
+  for entry in "${vendor_installs[@]}"; do
+    checks+=("${entry%%|*}")
+  done
+
+  local check
+  for check in "${checks[@]}"; do
+    [[ -z "$check" ]] && continue
+    is_present "$check" || warn "still missing after install: $check"
+  done
+}
+
+if [[ "$install_packages" == true ]]; then
+  # Detect tools from vendor installers that aren't on PATH in a fresh shell.
+  export PATH="$HOME/.local/bin:$HOME/.bun/bin:$HOME/.opencode/bin:$HOME/.cargo/bin:$PATH"
+  export HOMEBREW_NO_AUTO_UPDATE=1
+
+  source "$script_dir/packages.sh"
+
+  install_apt_prerequisites
+  if ensure_brew; then
+    brew_install_missing formula "${brew_formulae[@]}"
+    if is_macos; then
+      brew_install_missing formula "${brew_formulae_macos[@]}"
+      brew_install_missing cask "${brew_casks_macos[@]}"
+      link_zathura_plugins
+    else
+      brew_install_missing formula "${brew_formulae_linux[@]}"
+    fi
+  fi
+  install_vendor_tools
+  install_gh_extensions
+  set_login_shell
+  report_missing
+fi
+
+if ((${#warnings[@]})); then
+  echo
+  echo "Finished with ${#warnings[@]} warning(s):"
+  printf '  - %s\n' "${warnings[@]}"
+fi

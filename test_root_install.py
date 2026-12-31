@@ -20,7 +20,6 @@ class RootInstallTest(unittest.TestCase):
         self.rex_source_dir = self.install_script.parent / "home/.config/rex"
         self.zsh_source_dir = self.install_script.parent / "home/.config/zsh"
         self.zprofile_source_file = self.install_script.parent / "home/.zprofile"
-        self.zshenv_source_file = self.install_script.parent / "home/.zshenv"
         self.repo_home = self.install_script.parent / "home"
 
     def test_installs_when_invoked_outside_repository(self) -> None:
@@ -32,7 +31,7 @@ class RootInstallTest(unittest.TestCase):
             env["HOME"] = str(home)
 
             subprocess.run(
-                ["bash", str(self.install_script)],
+                ["bash", str(self.install_script), "--links-only"],
                 check=True,
                 cwd=temp_path,
                 env=env,
@@ -51,10 +50,25 @@ class RootInstallTest(unittest.TestCase):
             self.assertEqual(
                 (home / ".zprofile").resolve(), self.zprofile_source_file
             )
-            self.assertEqual(
-                (home / ".zshenv").resolve(), self.zshenv_source_file
-            )
+            for target in (
+                ".zshenv",
+                ".config/opencode",
+                ".gitignore_global",
+            ):
+                with self.subTest(target=target):
+                    self.assertEqual(
+                        (home / target).resolve(), self.repo_home / target
+                    )
             self.assert_macos_only_links(home)
+
+    def test_rejects_unknown_option(self) -> None:
+        result = subprocess.run(
+            ["bash", str(self.install_script), "--bogus"],
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("unknown option", result.stderr)
 
     def assert_macos_only_links(self, home: Path) -> None:
         macos_only = {
@@ -81,7 +95,7 @@ class RootInstallTest(unittest.TestCase):
             env["HOME"] = str(home)
 
             subprocess.run(
-                ["bash", str(self.install_script)],
+                ["bash", str(self.install_script), "--links-only"],
                 check=True,
                 env=env,
                 capture_output=True,
@@ -104,7 +118,7 @@ class RootInstallTest(unittest.TestCase):
 
             for _ in range(2):
                 subprocess.run(
-                    ["bash", str(self.install_script)],
+                    ["bash", str(self.install_script), "--links-only"],
                     check=True,
                     cwd=self.install_script.parent,
                     env=env,

@@ -5,21 +5,11 @@
 [core]
     editor = nvim
 	  excludesfile = ~/.gitignore_global
-    # Fall back to plain less/cat where delta isn't installed.
-    pager = "if command -v delta >/dev/null 2>&1; then delta; else less; fi"
     untrackedCache = true
 [include]
-    path = ~/.config/delta/themes.gitconfig
     # OS-specific settings (see .gitconfig.darwin), then untracked per-machine overrides.
     path = ~/.gitconfig.os
     path = ~/.gitconfig.local
-[interactive]
-    diffFilter = "if command -v delta >/dev/null 2>&1; then delta --color-only; else cat; fi"
-[delta]
-    dark = true
-    features = tangara-chilensis
-    line-numbers = true
-    navigate = true
 [init]
 	  defaultBranch = master
 [push]

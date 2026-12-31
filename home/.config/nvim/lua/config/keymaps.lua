@@ -96,9 +96,6 @@ vim.keymap.set("n", "Q", "<nop>")
 -- Keeps cursor in place when using `J` -- the default
 -- vim.keymap.set('n', 'J', "mzJ`z")
 
--- tmux-sessionizer
--- vim.keymap.set("n", "<C-f>", "<cmd>silent !tmux neww tmux-sessionizer<CR>")
-
 -- Quickfix / Location List
 vim.keymap.set("n", "gk", "<cmd>cnext<CR>zz")
 vim.keymap.set("n", "gj", "<cmd>cprev<CR>zz")
@@ -121,14 +118,6 @@ vim.keymap.set("n", "<Leader>mt", "<cmd>Markview toggle<cr>", { silent = true })
 -- Claude Code file:line references ---------------------------------------
 -- `<leader>cy` copies a "path/to/file:line" (or "path:start-end") reference
 -- to the clipboard, so it can be pasted into a Claude Code prompt.
--- `<leader>cY` sends that same reference straight into the tmux pane running
--- Claude Code via `tmux send-keys`, without pressing enter, so you can keep
--- typing a question before submitting.
---
--- Assumes exactly two panes in nvim's own tmux window: nvim's pane and
--- Claude Code's pane. The window is resolved explicitly from $TMUX_PANE
--- (nvim's own pane id), so this works the same in any number of tmux
--- sessions -- no naming/titling of panes or windows required.
 
 local function claude_ref(start_line, end_line)
   local path = vim.fn.fnamemodify(vim.fn.expand("%"), ":.")
@@ -138,42 +127,10 @@ local function claude_ref(start_line, end_line)
   return string.format("%s:%d-%d", path, start_line, end_line)
 end
 
-local function find_claude_pane()
-  local current = vim.env.TMUX_PANE
-  if not current or current == "" then
-    return nil
-  end
-
-  local window = vim.fn.system({ "tmux", "display-message", "-p", "-t", current, "#{window_id}" }):gsub("%s+$", "")
-  if window == "" then
-    return nil
-  end
-
-  local out = vim.fn.system({ "tmux", "list-panes", "-t", window, "-F", "#{pane_id}" })
-  for id in out:gmatch("%S+") do
-    if id ~= current then
-      return id
-    end
-  end
-
-  return nil
-end
-
 local function claude_copy(start_line, end_line)
   local ref = claude_ref(start_line, end_line)
   vim.fn.setreg("+", ref)
   vim.notify("Copied " .. ref)
-end
-
-local function claude_send(start_line, end_line)
-  local ref = claude_ref(start_line, end_line)
-  local target = find_claude_pane()
-  if not target then
-    vim.fn.setreg("+", ref)
-    vim.notify("No Claude Code tmux pane found -- copied " .. ref .. " instead", vim.log.levels.WARN)
-    return
-  end
-  vim.fn.system({ "tmux", "send-keys", "-t", target, "-l", ref .. " " })
 end
 
 vim.keymap.set("n", "<leader>cy", function()
@@ -183,14 +140,6 @@ end, { desc = "Copy file:line ref (Claude)" })
 vim.keymap.set("x", "<leader>cy", function()
   claude_copy(math.min(vim.fn.line("v"), vim.fn.line(".")), math.max(vim.fn.line("v"), vim.fn.line(".")))
 end, { desc = "Copy file:line-range ref (Claude)" })
-
-vim.keymap.set("n", "<leader>cY", function()
-  claude_send(vim.fn.line("."), vim.fn.line("."))
-end, { desc = "Send file:line ref to Claude (tmux)" })
-
-vim.keymap.set("x", "<leader>cY", function()
-  claude_send(math.min(vim.fn.line("v"), vim.fn.line(".")), math.max(vim.fn.line("v"), vim.fn.line(".")))
-end, { desc = "Send file:line-range ref to Claude (tmux)" })
 
 -- Conventional commit picker and editor within this Neovim instance.
 vim.api.nvim_create_user_command("Gcm", require("config.gcm").commit, {})

@@ -76,17 +76,7 @@ wt-new() {
   fi
 
   echo "worktree ready: $dir  (branch: $branch)"
-  if [[ -n "$TMUX" ]]; then
-    local wid
-    wid="$(tmux new-window -n "$part" -c "$dir" -P -F '#{window_id}')"
-    echo "$wid" >"$dir/.wt-tmux-window"
-    tmux set-window-option -t "$wid" automatic-rename off
-    tmux split-window -h -t "${wid}.0" -c "$dir" "$DEFAULT_AGENT"
-    # tmux split-window -v -t "${wid}.0" -c "$dir"
-    tmux select-pane -t "${wid}.1"
-  else
-    cd "$dir"
-  fi
+  cd "$dir"
 }
 
 wt-merge() {
@@ -114,11 +104,10 @@ wt-merge() {
 }
 
 wt-done() {
-  # merge, then remove the worktree, delete its branch, and close its tmux window
+  # merge, then remove the worktree and delete its branch
   local dir="$(git rev-parse --show-toplevel)"
   local branch="$(git branch --show-current)"
   local parent="$(cat "$dir/.wt-parent" 2>/dev/null)"
-  local wid="$(cat "$dir/.wt-tmux-window" 2>/dev/null)"
 
   wt-merge || {
     echo "merge failed — resolve conflicts in $parent, then run wt-done manually"
@@ -129,10 +118,6 @@ wt-done() {
   git worktree remove "$dir" --force
   git branch -d "$branch"
   echo "removed worktree and branch for $branch"
-
-  if [[ -n "$TMUX" && -n "$wid" ]]; then
-    tmux kill-window -t "$wid"
-  fi
 }
 
 wt-list() {

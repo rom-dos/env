@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # clip: copy stdin to the system clipboard on macOS or Linux.
-# Falls back to an OSC 52 escape sequence (works over SSH, in containers and
-# inside tmux with allow-passthrough) when no clipboard tool is available.
+# Falls back to an OSC 52 escape sequence (works over SSH and in containers)
+# when no clipboard tool is available.
 set -euo pipefail
 
 if [[ "$OSTYPE" == darwin* ]] && command -v pbcopy >/dev/null 2>&1; then
@@ -16,9 +16,6 @@ fi
 
 data=$(base64 | tr -d '\n')
 seq=$(printf '\033]52;c;%s\a' "$data")
-if [[ -n "${TMUX:-}" ]]; then
-  seq=$(printf '\033Ptmux;\033%s\033\\' "$seq")
-fi
 
 # Hooks run without a controlling terminal on stdout, so write to the tty.
 if { printf '%s' "$seq" >/dev/tty; } 2>/dev/null; then

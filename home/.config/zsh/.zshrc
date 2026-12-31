@@ -11,10 +11,10 @@ bindkey -v
 source $XDG_CONFIG_HOME/zsh/.zshrc-aliases
 source $XDG_CONFIG_HOME/zsh/.zshrc-functions
 
+[[ -r $HOME/.secrets ]] && source $HOME/.secrets
+
 if [[ "$OSTYPE" == "darwin"* ]]; then
   export HOMEBREW_NO_AUTO_UPDATE=1
-
-  [[ -r $HOME/.secrets ]] && source $HOME/.secrets
 
   export SYSTEM=$_SYSTEM
 

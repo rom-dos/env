@@ -37,7 +37,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"$HOME/skills/tldraw-offline/inject-server-context.mjs\" SubagentStart"
+            "command": "f=\"$HOME/skills/tldraw-offline/inject-server-context.mjs\"; [ -f \"$f\" ] || exit 0; node \"$f\" SubagentStart"
           }
         ]
       }

@@ -1,6 +1,13 @@
-if [[ $OSTYPE == darwin* ]]; then
-    eval "$(/opt/homebrew/bin/brew shellenv)"
+for _brew in /opt/homebrew/bin/brew /usr/local/bin/brew \
+    /home/linuxbrew/.linuxbrew/bin/brew "$HOME/.linuxbrew/bin/brew"; do
+    if [[ -x $_brew ]]; then
+        eval "$("$_brew" shellenv)"
+        break
+    fi
+done
+unset _brew
 
+if [[ $OSTYPE == darwin* ]]; then
     # Added by OrbStack: command-line tools and integration
     # This won't be added again if you remove it.
     source ~/.orbstack/shell/init.zsh 2>/dev/null || :
@@ -18,8 +25,6 @@ fi
 
 export NNN_FIFO=/tmp/nnn.fifo
 export NNN_PLUG='i:nnn-img-preview;s:-!echo $PWD/$nnn|clip'
-export NNN_TERMINAL=tmux
-export NNN_OPENER="$HOME/.config/nnn/opener.sh"
 export NNN_COPIER="clip"
 if [[ $OSTYPE == darwin* ]]; then
     export IMG_PREVIEW_VIEWER=quicklook

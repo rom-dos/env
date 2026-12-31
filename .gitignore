@@ -3,6 +3,7 @@ home/.config/zsh/.zsh_history
 home/.config/zsh/.zcompcache
 home/.config/zsh/.zcompdump
 home/.config/zsh/.zcompdump*
+home/.config/zsh/.zshrc-work-functions
 
 home/.config/worktrunk/config.toml.lock
 
@@ -49,7 +50,6 @@ home/.local/bin/terminal-browser
 .devcontainer
 
 .wt-parent
-.wt-tmux-window
 
 __pycache__/
 *.pyc
