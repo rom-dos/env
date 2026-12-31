@@ -6,7 +6,9 @@ if [[ $OSTYPE == darwin* ]]; then
     source ~/.orbstack/shell/init.zsh 2>/dev/null || :
 fi
 
-eval "$(luarocks path --bin)"
+if command -v luarocks >/dev/null 2>&1; then
+    eval "$(luarocks path --bin)"
+fi
 
 export ZDOTDIR="$HOME/.config/zsh"
 
@@ -15,14 +17,25 @@ if [ ! -p /tmp/nnn.fifo ]; then
 fi
 
 export NNN_FIFO=/tmp/nnn.fifo
-export NNN_PLUG='i:nnn-img-preview;s:-!echo $PWD/$nnn|pbcopy'
+export NNN_PLUG='i:nnn-img-preview;s:-!echo $PWD/$nnn|clip'
 export NNN_TERMINAL=tmux
 export NNN_OPENER="$HOME/.config/nnn/opener.sh"
-export NNN_COPIER="pbcopy"
-export IMG_PREVIEW_VIEWER=quicklook
+export NNN_COPIER="clip"
+if [[ $OSTYPE == darwin* ]]; then
+    export IMG_PREVIEW_VIEWER=quicklook
+fi
 
+# Debian/Ubuntu ship bat as `batcat`.
+if command -v bat >/dev/null 2>&1; then
+    _bat=bat
+elif command -v batcat >/dev/null 2>&1; then
+    _bat=batcat
+fi
 export BAT_THEME_DARK="base16-256"
-export MANPAGER="sh -c 'col -bx | bat --theme-dark=base16-256 -l man -p'"
+if [[ -n "$_bat" ]]; then
+    export MANPAGER="sh -c 'col -bx | $_bat --theme-dark=base16-256 -l man -p'"
+fi
+unset _bat
 
 export OPENCODE_EXPERIMENTAL_PLAN_MODE=1
 

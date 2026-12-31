@@ -6,6 +6,6 @@ prompt=$(jq -r '.prompt // ""' <<<"$input" | sed -e 's/^[[:space:]]*//' -e 's/[[
 [[ "$prompt" == "/copy-md" ]] || exit 0
 
 transcript=$(jq -r '.transcript_path // ""' <<<"$input")
-~/.claude/scripts/session-to-md.sh "$transcript" | pbcopy
+~/.claude/scripts/session-to-md.sh "$transcript" | ~/.local/bin/clip
 echo "Copied session to clipboard as markdown." >&2
 exit 2

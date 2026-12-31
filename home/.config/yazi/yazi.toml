@@ -3,19 +3,19 @@ show_hidden = true
 
 [opener]
 zathura = [
-  { run = 'zathura "$@"', orphan = true, for = "macos" },
+  { run = 'zathura "$@"', orphan = true, for = "unix" },
 ]
 
 poppler = [
-  { run = 'poppler "$@"', orphan = true, for = "macos" },
+  { run = 'poppler "$@"', orphan = true, for = "unix" },
 ]
 
 mpv = [
-  { run = 'mpv "$@"', block = true, for = "macos" },
+  { run = 'mpv "$@"', block = true, for = "unix" },
 ]
 
 bookokrat = [
-  { run = 'bookokrat "$@"', block = true, for = "macos" },
+  { run = 'bookokrat "$@"', block = true, for = "unix" },
 ]
 
 [open]

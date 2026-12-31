@@ -14,7 +14,7 @@ source $XDG_CONFIG_HOME/zsh/.zshrc-functions
 if [[ "$OSTYPE" == "darwin"* ]]; then
   export HOMEBREW_NO_AUTO_UPDATE=1
 
-  source $HOME/.secrets
+  [[ -r $HOME/.secrets ]] && source $HOME/.secrets
 
   export SYSTEM=$_SYSTEM
 
@@ -28,7 +28,7 @@ if [[ "$OSTYPE" == "darwin"* ]]; then
   export NVIM_OBSD_VAULT_NAME_WORK="$_NVIM_OBSD_VAULT_NAME_WORK"
   export NVIM_OBSD_VAULT_PATH_WORK="$_NVIM_OBSD_VAULT_PATH_WORK"
 
-  export PATH="/Applications/Obsidian.app/Contents/MacOS:/opt/homebrew/bin:/opt/homebrew/lib/luarocks/rocks-5.4:$NAVI/navi-scripts:$NAVI/navi-scripts/logging:$HOME/Library/Python/3.9/bin:$PATH"
+  export PATH="/Applications/Obsidian.app/Contents/MacOS:/opt/homebrew/lib/luarocks/rocks-5.4:$NAVI/navi-scripts:$NAVI/navi-scripts/logging:$HOME/Library/Python/3.9/bin:$PATH"
 
   if [[ "$SYSTEM" == "navi"* ]]; then
     export OPENAI_API_KEY=$_OPENAI_API_KEY
@@ -40,7 +40,7 @@ if [[ "$OSTYPE" == "darwin"* ]]; then
   fi
 fi
 
-if [[ "$SYSTEM" != "navi" ]]; then
+if [[ "$SYSTEM" != "navi" && -r $XDG_CONFIG_HOME/zsh/.zshrc-work-functions ]]; then
   source $XDG_CONFIG_HOME/zsh/.zshrc-work-functions
 fi
 
@@ -76,13 +76,23 @@ HISTFILE=$HOME/.cache/zsh/history
 # Load zsh help files
 unalias run-help 2>/dev/null
 autoload run-help
-HELPDIR=/usr/local/share/zsh/help
+for _helpdir in \
+  "${HOMEBREW_PREFIX:+$HOMEBREW_PREFIX/share/zsh/help}" \
+  "/usr/share/zsh/$ZSH_VERSION/help" \
+  /usr/share/zsh/help \
+  /usr/local/share/zsh/help; do
+  if [[ -n "$_helpdir" && -d "$_helpdir" ]]; then
+    HELPDIR="$_helpdir"
+    break
+  fi
+done
+unset _helpdir
 alias help=run-help
 
-eval "$(starship init zsh)"
+if command -v starship >/dev/null 2>&1; then eval "$(starship init zsh)"; fi
 
 # Notify when a long-running command finishes
-if [[ -n "$REX_SESSION" ]]; then
+if [[ -n "$REX_SESSION" ]] && command -v terminal-notifier >/dev/null 2>&1; then
   autoload -Uz add-zsh-hook
   NOTIFY_THRESHOLD=5
   NOTIFY_IGNORE=(nvim vim vi less man top htop btop ssh claude codex opencode rex lazygit tig fzf f)
@@ -119,8 +129,8 @@ export FZF_DEFAULT_OPTS="$FZF_DEFAULT_OPTS \
   --bind 'ctrl-/:toggle-preview'"
 
 # Syntax highlighting must be loaded after other shell integrations.
-if [[ "$OSTYPE" == "darwin"* ]]; then
-  source "$(brew --prefix)/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh"
+if [[ -n "$HOMEBREW_PREFIX" && -r "$HOMEBREW_PREFIX/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh" ]]; then
+  source "$HOMEBREW_PREFIX/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh"
 elif [[ -r /usr/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh ]]; then
   source /usr/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
 fi

@@ -1,0 +1,7 @@
+# macOS-only git settings, linked to ~/.gitconfig.os by install.sh.
+[core]
+    # Watch for file changes (one small daemon per repo/worktree) and cache
+    # untracked-dir scans so `git status` stays fast in big repos.
+    # Stop a repo's daemon with `git fsmonitor--daemon stop`.
+    # The builtin daemon only exists on macOS and Windows.
+    fsmonitor = true

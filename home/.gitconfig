@@ -5,16 +5,16 @@
 [core]
     editor = nvim
 	  excludesfile = ~/.gitignore_global
-    pager = delta
-    # Watch for file changes (one small daemon per repo/worktree) and cache
-    # untracked-dir scans so `git status` stays fast in big repos.
-    # Stop a repo's daemon with `git fsmonitor--daemon stop`.
-    fsmonitor = true
+    # Fall back to plain less/cat where delta isn't installed.
+    pager = "if command -v delta >/dev/null 2>&1; then delta; else less; fi"
     untrackedCache = true
 [include]
     path = ~/.config/delta/themes.gitconfig
+    # OS-specific settings (see .gitconfig.darwin), then untracked per-machine overrides.
+    path = ~/.gitconfig.os
+    path = ~/.gitconfig.local
 [interactive]
-    diffFilter = delta --color-only
+    diffFilter = "if command -v delta >/dev/null 2>&1; then delta --color-only; else cat; fi"
 [delta]
     dark = true
     features = tangara-chilensis

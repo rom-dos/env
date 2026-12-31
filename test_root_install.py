@@ -1,8 +1,12 @@
 import os
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
+
+
+IS_MACOS = sys.platform == "darwin"
 
 
 class RootInstallTest(unittest.TestCase):
@@ -16,6 +20,8 @@ class RootInstallTest(unittest.TestCase):
         self.rex_source_dir = self.install_script.parent / "home/.config/rex"
         self.zsh_source_dir = self.install_script.parent / "home/.config/zsh"
         self.zprofile_source_file = self.install_script.parent / "home/.zprofile"
+        self.zshenv_source_file = self.install_script.parent / "home/.zshenv"
+        self.repo_home = self.install_script.parent / "home"
 
     def test_installs_when_invoked_outside_repository(self) -> None:
         with tempfile.TemporaryDirectory() as temp_dir:
@@ -38,9 +44,6 @@ class RootInstallTest(unittest.TestCase):
                 (home / ".config/nvim").resolve(), self.nvim_source_dir
             )
             self.assertEqual(
-                (home / ".config/ghostty").resolve(), self.ghostty_source_dir
-            )
-            self.assertEqual(
                 (home / ".config/starship.toml").resolve(),
                 self.starship_source_file,
             )
@@ -48,16 +51,32 @@ class RootInstallTest(unittest.TestCase):
             self.assertEqual(
                 (home / ".zprofile").resolve(), self.zprofile_source_file
             )
-            self.assertTrue((home / ".config/rex").is_symlink())
-            self.assertEqual((home / ".config/rex").resolve(), self.rex_source_dir)
-            self.assertTrue((home / ".config/rex/init.lua").is_file())
+            self.assertEqual(
+                (home / ".zshenv").resolve(), self.zshenv_source_file
+            )
+            self.assert_macos_only_links(home)
 
-    def test_backs_up_existing_rex_config(self) -> None:
+    def assert_macos_only_links(self, home: Path) -> None:
+        macos_only = {
+            ".config/ghostty": self.ghostty_source_dir,
+            ".config/rex": self.rex_source_dir,
+            ".aerospace.toml": self.repo_home / ".aerospace.toml",
+            ".gitconfig.os": self.repo_home / ".gitconfig.darwin",
+        }
+        for target, source in macos_only.items():
+            with self.subTest(target=target):
+                if IS_MACOS:
+                    self.assertTrue((home / target).is_symlink())
+                    self.assertEqual((home / target).resolve(), source)
+                else:
+                    self.assertFalse((home / target).exists())
+
+    def test_backs_up_existing_config(self) -> None:
         with tempfile.TemporaryDirectory() as temp_dir:
             home = Path(temp_dir)
-            rex_config = home / ".config/rex"
-            rex_config.mkdir(parents=True)
-            (rex_config / "init.lua").write_text("-- existing config\n")
+            nvim_config = home / ".config/nvim"
+            nvim_config.mkdir(parents=True)
+            (nvim_config / "init.lua").write_text("-- existing config\n")
             env = os.environ.copy()
             env["HOME"] = str(home)
 
@@ -69,10 +88,10 @@ class RootInstallTest(unittest.TestCase):
                 text=True,
             )
 
-            self.assertTrue(rex_config.is_symlink())
-            self.assertEqual(rex_config.resolve(), self.rex_source_dir)
+            self.assertTrue(nvim_config.is_symlink())
+            self.assertEqual(nvim_config.resolve(), self.nvim_source_dir)
             self.assertEqual(
-                (home / ".config/rex.bk/init.lua").read_text(),
+                (home / ".config/nvim.bk/init.lua").read_text(),
                 "-- existing config\n",
             )
 
@@ -97,9 +116,6 @@ class RootInstallTest(unittest.TestCase):
                 (home / ".config/nvim").resolve(), self.nvim_source_dir
             )
             self.assertEqual(
-                (home / ".config/ghostty").resolve(), self.ghostty_source_dir
-            )
-            self.assertEqual(
                 (home / ".config/starship.toml").resolve(),
                 self.starship_source_file,
             )
@@ -107,8 +123,7 @@ class RootInstallTest(unittest.TestCase):
             self.assertEqual(
                 (home / ".zprofile").resolve(), self.zprofile_source_file
             )
-            self.assertTrue((home / ".config/rex").is_symlink())
-            self.assertEqual((home / ".config/rex").resolve(), self.rex_source_dir)
+            self.assert_macos_only_links(home)
             self.assertFalse((home / ".config/rex.bk").exists())
             self.assertFalse((home / ".config/nvim.bk").exists())
             self.assertFalse((home / ".config/ghostty.bk").exists())

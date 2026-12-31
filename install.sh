@@ -42,22 +42,31 @@ link_config() {
   fi
 }
 
+is_macos() {
+  [[ "$OSTYPE" == darwin* ]]
+}
+
 link_config .config/nvim
-link_config .config/ghostty
-link_config .config/rex
 link_config .config/starship.toml
 link_config .config/zsh
 link_config .config/worktrunk
 link_config .config/yazi
 link_config .config/gh-dash
 link_config .local/bin
+link_config .zshenv
 link_config .zprofile
 link_config .hushlogin
 link_config .gitconfig
-link_config .aerospace.toml
 link_config .claude
 link_config .agents
 link_config .agents/skills .claude/skills
+
+if is_macos; then
+  link_config .config/ghostty
+  link_config .config/rex
+  link_config .aerospace.toml
+  link_config .gitconfig.darwin .gitconfig.os
+fi
 
 # LaunchAgents are copied rather than symlinked: launchd doesn't reliably
 # load symlinked plists at login.
@@ -67,7 +76,7 @@ install_launch_agent() {
   local target_path="$HOME/Library/LaunchAgents/$name.plist"
   local domain="gui/$(id -u)"
 
-  [[ "$OSTYPE" == darwin* ]] || return 0
+  is_macos || return 0
 
   if [[ -f "$target_path" ]] && cmp -s "$source_path" "$target_path"; then
     echo "$name launch agent already installed"
