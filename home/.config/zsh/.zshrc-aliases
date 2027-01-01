@@ -12,7 +12,6 @@ alias h.="hist"
 alias cl="claude"
 
 alias af="alias | fzf"
-alias help="run-help"
 alias mk="mkdir -p"
 alias size="du -h | fzf"
 
@@ -78,7 +77,7 @@ if [[ "$OSTYPE" == "darwin"* ]]; then
 
   alias rcoreaudio="sudo killall coreaudiod"
 
-  alias bg="bun run --cwd $HOME/workspace/source/bg $HOME/workspace/source/bg/src/index.tsx"
+  alias bgs="bun run --cwd $HOME/workspace/source/bg $HOME/workspace/source/bg/src/index.tsx"
   alias rss="bun run --cwd $HOME/workspace/source/rss-tui $HOME/workspace/source/rss-tui/src/index.tsx"
   alias coin="bun run --cwd $HOME/workspace/source/chance/ $HOME/workspace/source/chance/src/index.tsx"
 

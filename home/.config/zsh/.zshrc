@@ -1,7 +1,11 @@
 # zsh
 
 export XDG_CONFIG_HOME="$HOME/.config"
-export TERM=xterm-256color
+# Keep the terminal's own TERM (e.g. Rex's xterm-rex) unless this system has no
+# terminfo entry for it, as in a container that Rex's terminfo wasn't installed in.
+if ! infocmp "$TERM" >/dev/null 2>&1; then
+  export TERM=xterm-256color
+fi
 export EDITOR='nvim'
 
 bindkey -v
@@ -70,7 +74,7 @@ export DEV_PORTS="8080 8081 8082 8083 8084 8085"
 
 # zsh history
 HISTSIZE=10000
-SAVEHIST=3
+SAVEHIST=$HISTSIZE
 HISTFILE=$HOME/.cache/zsh/history
 
 # Load zsh help files
