@@ -62,7 +62,24 @@ compinit -d "$HOME/.cache/zsh/.zcompdump"
 # bun completions
 [ -s "$HOME/.bun/_bun" ] && source "$HOME/.bun/_bun"
 
-export PATH="$HOME/.opencode/bin:$BUN_INSTALL/bin:$HOME/.cargo/bin:$HOME/.local/bin:$PATH"
+export PATH="$HOME/.opencode/bin:$HOME/.hunk/bin:$BUN_INSTALL/bin:$HOME/.cargo/bin:$HOME/.local/bin:$PATH"
+# drop duplicate PATH entries
+typeset -U path
+
+if [[ "$OSTYPE" == "linux"* ]]; then
+  [[ -n "$XDG_RUNTIME_DIR" ]] || export XDG_RUNTIME_DIR="/run/user/$(id -u)"
+
+  # make less more friendly for non-text input files, see lesspipe(1)
+  [[ -x /usr/bin/lesspipe ]] && eval "$(SHELL=/bin/sh lesspipe)"
+
+  # color support for ls/grep and completion listings
+  if [[ -x /usr/bin/dircolors ]]; then
+    [[ -r ~/.dircolors ]] && eval "$(dircolors -b ~/.dircolors)" || eval "$(dircolors -b)"
+    alias ls='ls --color=auto'
+    alias grep='grep --color=auto'
+    zstyle ':completion:*' list-colors "${(s.:.)LS_COLORS}"
+  fi
+fi
 
 export NPM_TOKEN=$_NPM_TOKEN
 export GITHUB_USER_NAME="$_GITHUB_USER_NAME"
@@ -76,6 +93,7 @@ export DEV_PORTS="8080 8081 8082 8083 8084 8085"
 HISTSIZE=10000
 SAVEHIST=$HISTSIZE
 HISTFILE=$HOME/.cache/zsh/history
+setopt HIST_IGNORE_DUPS HIST_IGNORE_SPACE APPEND_HISTORY
 
 # Load zsh help files
 unalias run-help 2>/dev/null
