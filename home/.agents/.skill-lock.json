@@ -1,0 +1,56 @@
+{
+  "dismissed": {
+    "findSkillsPrompt": true
+  },
+  "lastSelectedAgents": [
+    "amp",
+    "cline",
+    "codex",
+    "cursor",
+    "droid",
+    "fx",
+    "gemini-cli",
+    "github-copilot",
+    "goose",
+    "kilo",
+    "kimi-code-cli",
+    "opencode",
+    "pi",
+    "warp",
+    "zed",
+    "zencoder"
+  ],
+  "skills": {
+    "plannotator-compound": {
+      "commit": "32ddff0953b399af52ca654871b0f03a486732ae",
+      "installedAt": "2027-01-01T00:46:01.887Z",
+      "skillFolderHash": "73dcebd303714bcc3fbdffae162068435eb49d97",
+      "skillPath": "apps/skills/extra/plannotator-compound/SKILL.md",
+      "source": "backnotprop/plannotator",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/backnotprop/plannotator.git",
+      "updatedAt": "2027-01-01T00:46:01.887Z"
+    },
+    "plannotator-setup-goal": {
+      "commit": "32ddff0953b399af52ca654871b0f03a486732ae",
+      "installedAt": "2027-01-01T00:46:01.887Z",
+      "skillFolderHash": "c5598d9ede49f67d7e4489266b89fc63dadbf1e3",
+      "skillPath": "apps/skills/extra/plannotator-setup-goal/SKILL.md",
+      "source": "backnotprop/plannotator",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/backnotprop/plannotator.git",
+      "updatedAt": "2027-01-01T00:46:01.887Z"
+    },
+    "plannotator-visual-explainer": {
+      "commit": "32ddff0953b399af52ca654871b0f03a486732ae",
+      "installedAt": "2027-01-01T00:46:01.887Z",
+      "skillFolderHash": "48b1d39f317db181b75c8c4dafba6b78bb8f17a4",
+      "skillPath": "apps/skills/extra/plannotator-visual-explainer/SKILL.md",
+      "source": "backnotprop/plannotator",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/backnotprop/plannotator.git",
+      "updatedAt": "2027-01-01T00:46:01.887Z"
+    }
+  },
+  "version": 3
+}
