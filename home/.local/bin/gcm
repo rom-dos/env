@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 
-# Create a Conventional Commit message, using the branch's ticket ID as scope.
+# Create a Conventional Commit message, prompting for an optional scope.
 
 commit_types=(feat fix build chore ci docs style refactor perf test)
 
@@ -35,12 +35,12 @@ else
   [[ -n $commit_type ]] || exit 1
 fi
 
-branch=$(git symbolic-ref --quiet --short HEAD 2>/dev/null || true)
-scope=0
+read -r -p 'Scope: ' scope
 
-# Match branches such as feature/nm/ASD-123-new-feature.
-if [[ $branch =~ ^[^/]+/[^/]+/([[:upper:]][[:upper:][:digit:]]*-[[:digit:]]+)(-|$) ]]; then
-  scope=${BASH_REMATCH[1]}
+if [[ -n $scope ]]; then
+  message="${commit_type}(${scope}): "
+else
+  message="${commit_type}: "
 fi
 
-exec git commit --edit --message "${commit_type}(${scope}): "
+exec git commit --edit --message "$message"
