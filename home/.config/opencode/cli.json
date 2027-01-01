@@ -1,0 +1,17 @@
+{
+  "$schema": "https://opencode.ai/v2/cli.json",
+  "theme": {
+    "name": "opencode"
+  },
+  "keybinds": {
+    "leader": "ctrl+p",
+    "session.half.page.up": "ctrl+up",
+    "session.half.page.down": "ctrl+down",
+    "command.palette.show": "<leader>p"
+  },
+  "mini": {
+    "mono": false,
+    "shell_output": "show",
+    "tools": "show"
+  }
+}

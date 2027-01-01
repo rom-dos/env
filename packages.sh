@@ -32,6 +32,7 @@ brew_formulae=(
   worktrunk:wt
   hunk
   opencode
+  beads:bd
   timewarrior:timew
   task
 )

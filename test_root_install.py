@@ -64,7 +64,7 @@ class InstallTestCase(unittest.TestCase):
         for directory, files in (
             (".local/bin", ("clip", "gcm")),
             (".config/zsh", (".zshrc", ".zshrc-aliases", ".zshrc-functions")),
-            (".config/opencode", ("opencode.jsonc", "plugin/initialize-session.ts")),
+            (".config/opencode", ("opencode.jsonc", "plugins/initialize-session.ts")),
         ):
             with self.subTest(directory=directory):
                 self.assertFalse((self.home / directory).is_symlink())

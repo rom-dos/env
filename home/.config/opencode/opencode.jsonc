@@ -1,18 +1,44 @@
 {
   "$schema": "https://opencode.ai/config.json",
-  "autoupdate": "notify",
-  "instructions": ["AGENTS.md"],
+  "update": "notify",
   "mcp": {
-    "chrome-devtools": {
-      "type": "local",
-      "command": ["bun", "x", "chrome-devtools-mcp@latest"],
-      "enabled": false,
+    "servers": {
+      "chrome-devtools": {
+        "type": "local",
+        "command": ["bun", "x", "chrome-devtools-mcp@latest"],
+        "disabled": true,
+      },
     },
   },
   "share": "disabled",
-  "plugin": [
-    "@tarquinen/opencode-dcp@1.1.2",
-    "@mohak34/opencode-notifier@0.2.4",
-    "opencode-beads@0.3.2",
-  ],
+  "plugins": ["@tarquinen/opencode-dcp@3.2.2", "opencode-beads@0.9.0"],
+  "providers": {
+    "exe": {
+      "name": "exe.dev LLM gateway",
+      "package": "@opencode/ai/providers/openai-compatible/responses",
+      "settings": {
+        "baseURL": "https://llm.int.exe.xyz/v1",
+        "apiKey": "exe-gateway",
+      },
+      "models": {
+        "claude-opus-5-5": {
+          "modelID": "anthropic/claude-opus-5-5",
+          "name": "Claude Opus 5.5",
+          "package": "@opencode/ai/providers/anthropic-compatible",
+          "limit": {
+            "context": 1000000,
+            "output": 128000,
+          },
+        },
+        "kimi-k3": {
+          "modelID": "fireworks/kimi-k3",
+          "name": "Kimi K3 (Fireworks)",
+          "limit": {
+            "context": 1048576,
+            "output": 16384,
+          },
+        },
+      },
+    },
+  },
 }
