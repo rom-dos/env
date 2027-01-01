@@ -299,6 +299,66 @@ link_zathura_plugins() {
   done
 }
 
+# Succeeds if dotted version $1 is at least $2.
+version_at_least() {
+  local IFS=. i
+  local -a have=($1) want=($2)
+  for i in 0 1 2; do
+    ((${have[i]:-0} > ${want[i]:-0})) && return 0
+    ((${have[i]:-0} < ${want[i]:-0})) && return 1
+  done
+  return 0
+}
+
+# Prints the version of the nvim at path $1, or nothing if it doesn't run.
+nvim_version() {
+  { "$1" --version 2>/dev/null || true; } | sed -n '1s/^NVIM v\([0-9.]*\).*/\1/p'
+}
+
+install_nvim_release() {
+  local os arch name tmp opt_dir="$HOME/.local/opt"
+  if is_macos; then os=macos; else os=linux; fi
+  case "$(uname -m)" in
+    x86_64|amd64) arch=x86_64 ;;
+    arm64|aarch64) arch=arm64 ;;
+    *) warn "no Neovim release for $(uname -m)"; return 1 ;;
+  esac
+  name="nvim-$os-$arch"
+
+  echo "Installing the latest Neovim release from GitHub"
+  tmp="$(mktemp -d)"
+  if curl -fsSL "https://github.com/neovim/neovim/releases/latest/download/$name.tar.gz" \
+    | tar -xz -C "$tmp"; then
+    mkdir -p "$opt_dir" "$HOME/.local/bin"
+    rm -rf "$opt_dir/nvim"
+    mv "$tmp/$name" "$opt_dir/nvim"
+    ln -sfn "$opt_dir/nvim/bin/nvim" "$HOME/.local/bin/nvim"
+  else
+    warn "Neovim download failed"
+  fi
+  rm -rf "$tmp"
+}
+
+# Shells put ~/.local/bin first on PATH, so a release installed there wins.
+ensure_nvim() {
+  local nvim version
+  nvim="$HOME/.local/bin/nvim"
+  [[ -x "$nvim" ]] || nvim="$(command -v nvim || true)"
+  version="$(nvim_version "$nvim")"
+  if [[ -n "$version" ]] && version_at_least "$version" "$nvim_min_version"; then
+    return 0
+  fi
+
+  echo "nvim ${version:-not found} is older than $nvim_min_version"
+  install_nvim_release || return 0
+  version="$(nvim_version "$HOME/.local/bin/nvim")"
+  if [[ -n "$version" ]] && version_at_least "$version" "$nvim_min_version"; then
+    echo "Installed nvim $version to $HOME/.local/bin/nvim"
+  else
+    warn "nvim ${version:-not found} is still older than $nvim_min_version"
+  fi
+}
+
 install_vendor_tools() {
   local entry check command
   for entry in "${vendor_installs[@]}"; do
@@ -403,6 +463,7 @@ if [[ "$install_packages" == true ]]; then
       brew_install_missing formula "${brew_formulae_linux[@]}"
     fi
   fi
+  ensure_nvim
   install_vendor_tools
   install_gh_extensions
   set_login_shell

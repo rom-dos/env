@@ -63,7 +63,7 @@ class InstallTestCase(unittest.TestCase):
 
         for directory, files in (
             (".local/bin", ("clip", "gcm")),
-            (".config/zsh", (".zshrc", ".zshrc-aliases", ".zshrc-functions")),
+            (".config/zsh", (".zprofile", ".zshrc", ".zshrc-aliases", ".zshrc-functions")),
             (".config/opencode", ("opencode.jsonc", "plugins/initialize-session.ts")),
         ):
             with self.subTest(directory=directory):
@@ -135,6 +135,22 @@ class RootInstallTest(InstallTestCase):
         # Everything after the failed link was still installed.
         self.assert_linked(".gitconfig")
         self.assert_linked(".local/bin/clip")
+
+    @unittest.skipUnless(shutil.which("zsh"), "zsh not installed")
+    def test_login_shell_reads_zprofile(self) -> None:
+        run_install(REPO, self.home)
+        env = {k: v for k, v in os.environ.items() if k != "ZDOTDIR"}
+        env["HOME"] = str(self.home)
+
+        result = subprocess.run(
+            ["zsh", "-l", "-c", "print -r -- $NNN_FIFO"],
+            check=True,
+            env=env,
+            capture_output=True,
+            text=True,
+        )
+
+        self.assertEqual(result.stdout.strip(), "/tmp/nnn.fifo")
 
 
 class DirectoryLinkMigrationTest(InstallTestCase):

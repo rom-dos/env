@@ -22,7 +22,7 @@ brew_formulae=(
   poppler:pdftoppm
   bookokrat
   nnn
-  neovim:nvim
+  neovim:
   ripgrep:rg
   fd
   node
@@ -77,6 +77,10 @@ vendor_installs=(
   "claude|curl -fsSL https://claude.ai/install.sh | bash"
   "plannotator|curl -fsSL https://plannotator.ai/install.sh | bash"
 )
+
+# Oldest Neovim install.sh accepts. If the nvim on PATH is older, it installs
+# the latest release from GitHub into ~/.local/bin, ahead of brew and apt.
+nvim_min_version=0.12.6
 
 gh_extensions=(
   dlvhdr/gh-dash
