@@ -4,6 +4,7 @@ home/.config/zsh/.zcompcache
 home/.config/zsh/.zcompdump
 home/.config/zsh/.zcompdump*
 home/.config/zsh/.zshrc-work-functions
+home/.config/zsh/.zshrc.local
 
 home/.config/worktrunk/config.toml.lock
 

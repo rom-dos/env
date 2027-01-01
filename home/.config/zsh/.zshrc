@@ -128,6 +128,9 @@ export FZF_DEFAULT_OPTS="$FZF_DEFAULT_OPTS \
   --bind 'ctrl-a:select-all,ctrl-x:deselect-all' \
   --bind 'ctrl-/:toggle-preview'"
 
+# Per-machine settings that don't belong in the repo.
+[[ -r $ZDOTDIR/.zshrc.local ]] && source $ZDOTDIR/.zshrc.local
+
 # Syntax highlighting must be loaded after other shell integrations.
 if [[ -n "$HOMEBREW_PREFIX" && -r "$HOMEBREW_PREFIX/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh" ]]; then
   source "$HOMEBREW_PREFIX/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh"

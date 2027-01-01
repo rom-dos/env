@@ -47,21 +47,20 @@ link_config() {
   local backup_created=false
 
   if [[ ! -e "$source_dir" ]]; then
-    echo "error: $name config not found at $source_dir" >&2
-    return 1
+    warn "$name config not found at $source_dir"
+    return 0
   fi
 
   mkdir -p "$(dirname -- "$target_dir")"
 
   if [[ -L "$target_dir" && "$target_dir" -ef "$source_dir" ]]; then
-    echo "$name config already linked to $target_dir"
-    return
+    return 0
   fi
 
   if [[ -e "$target_dir" || -L "$target_dir" ]]; then
     if [[ -e "$backup_dir" || -L "$backup_dir" ]]; then
-      echo "error: backup already exists at $backup_dir" >&2
-      return 1
+      warn "not linking $target_dir: it exists and so does its backup $backup_dir"
+      return 0
     fi
 
     mv "$target_dir" "$backup_dir"
@@ -69,21 +68,73 @@ link_config() {
   fi
 
   ln -s "$source_dir" "$target_dir"
-  echo "$name config linked to $target_dir"
+  echo "Linked $target_dir"
 
   if [[ "$backup_created" == true ]]; then
     echo "Backup created at $backup_dir"
   fi
 }
 
+repo_git() {
+  git -C "$script_dir" "$@"
+}
+
+# Moves the files git ignores in home/<dir> to the same place under $HOME/<dir>.
+move_ignored_files() {
+  local relative_dir="$1"
+  local path target
+  while IFS= read -r -d '' path; do
+    path="${path%/}"
+    target="$HOME/${path#home/}"
+    if [[ -e "$target" || -L "$target" ]]; then
+      warn "not moving $script_dir/$path: $target already exists"
+      continue
+    fi
+    mkdir -p "$(dirname -- "$target")"
+    mv "$script_dir/$path" "$target"
+    echo "Moved $path out of the repo to $target"
+  done < <(repo_git ls-files -z --others --ignored --exclude-standard --directory -- "home/$relative_dir")
+}
+
+# Links each file in home/<dir> (tracked, or new and not ignored) on its own,
+# so whatever tools write into $HOME/<dir> stays out of the repo.
+link_files() {
+  local relative_dir="$1"
+  local source_dir="$script_dir/home/$relative_dir"
+  local target_dir="$HOME/$relative_dir"
+  local path link
+
+  # Earlier versions linked the whole directory: turn that link into a real
+  # directory and move the runtime files that collected in the repo into it.
+  if [[ -L "$target_dir" && "$target_dir" -ef "$source_dir" ]]; then
+    rm "$target_dir"
+    mkdir -p "$target_dir"
+    echo "Converted $target_dir from a directory link to per-file links"
+    move_ignored_files "$relative_dir"
+  fi
+
+  while IFS= read -r -d '' path; do
+    [[ "${path##*/}" == test_* ]] && continue
+    link_config "${path#home/}"
+  done < <(repo_git ls-files -z --cached --others --exclude-standard -- "home/$relative_dir")
+
+  # Remove links to files that have since been deleted from the repo.
+  while IFS= read -r -d '' link; do
+    if [[ "$(readlink "$link")" == "$source_dir/"* && ! -e "$link" ]]; then
+      rm "$link"
+      echo "Removed stale link $link"
+    fi
+  done < <(find "$target_dir" -type l -print0 2>/dev/null)
+}
+
 link_config .config/nvim
-link_config .config/opencode
+link_files .config/opencode
 link_config .config/starship.toml
-link_config .config/zsh
+link_files .config/zsh
 link_config .config/worktrunk
 link_config .config/yazi
 link_config .config/gh-dash
-link_config .local/bin
+link_files .local/bin
 link_config .zshenv
 link_config .zprofile
 link_config .hushlogin
